@@ -163,16 +163,7 @@ function dlHtml(i) { const q = dalaMalumot(i), u = GR.map((g, k) => [g[0], D.sg[
 const yyHtml = (i, bos) => `<div class="yy b">${[0, 1, 2, 3, 4, 5, 6, 7].map(y => { const h = HOL[holatYil(i, y)]; return `<button ${bos ? `data-solish="${2019 + y}" title="${2019 + y}: ${h[0].toLowerCase()}. NDVI bilan solishtirish"` : ""} class="${bos && S.solish === 2019 + y ? "on" : ""}"><i style="background:${h[1]}"></i>${2019 + y}</button>`; }).join("")}</div><div class="lg">${HOL.map(h => `<span><i style="background:${h[1]}"></i>${h[0]}</span>`).join("")}</div>`;
 /* Sentinel: tanlangan yarim oylik surat; shu davr bulutli boʻlsa, eng yaqin toza davr olinadi */
 const davrNom = k => `${OY[(k - 1) >> 1]}, ${(k - 1) % 2 + 1}-yarmi`;
-const YOQ = new Set();   // dala atrofini bulut yopgan suratlar: keyingi yaqin davr olinadi
-function sYoq(id, y, k) { YOQ.add(`${S.vil}/${id}/${y}/${k}`); clearTimeout(sYoq.t); sYoq.t = setTimeout(() => { if (S.dala >= 0 && D.id[S.dala] === id) davrTanla(S.davr); }, 30); }
-function sDavr(id, E, y, k = S.davr) { for (let m = 0; m < 17; m++) for (const q of [k - m, k + m]) if (q >= 5 && q <= 21 && E[y - 2019][q - 5] != null && !YOQ.has(`${S.vil}/${id}/${y}/${q}`)) return q; return k; }
-const sSana = (y, k) => SANA[y]?.[k - 5] || `${y}, ${davrNom(k)}`;
 const davrSel = () => `<select class="davr" data-davr="1" aria-label="Sentinel surati davri">${Array.from({ length: 17 }, (_, i) => `<option value="${i + 5}"${i + 5 === S.davr ? " selected" : ""}>${davrNom(i + 5)}</option>`).join("")}</select>`;
-const skHtml = (id, y, k, yol, m) => `<span class="kz"><img fetchpriority="high" src="/skesma/${S.vil}/${id}/${y}/${k}?n=${m}&v=3" alt="Sentinel-2 surati, ${sSana(y, k)}" onerror="sYoq(${id},${y},${k});this.parentNode.innerHTML='<em>surat yoʻq</em>'"><svg viewBox="0 0 100 100"><path d="${yol}"/></svg></span>`;
-function sQator(i, q, m, bos) {
-  const A = [0, 1, 2, 3, 4, 5, 6, 7].map(t => [2019 + t, sDavr(D.id[i], q.egri, 2019 + t), HOL[holatYil(i, t)]]), b = A.filter(a => a[1] !== S.davr), t = bos ? "button" : "div";
-  return `<div class="mx sn">${A.map(([y, k, h]) => `<${t} ${bos ? `data-ssurat="${y}" title="${sSana(y, k)}. ${h[0]}. Kattalashtirish"` : ""}>${skHtml(D.id[i], y, k, q.syol, m)}<span class="b"><i style="background:${h[1]}"></i>${y}${k !== S.davr ? "*" : ""}</span></${t}>`).join("")}</div>${b.length ? `<p class="k" style="font-size:13px;margin-top:5px">* Bu davrda bulut boʻlgan, eng yaqin toza surat: ${b.map(a => sSana(a[0], a[1])).join("; ")}.</p>` : ""}`;
-}
 const kzHtml = (id, y, yol, m) => `<span class="kz"><img fetchpriority="high" src="/kesma/${S.vil}/${id}/${y}?n=${m}" alt="Maxar surati, ${y}" onerror="this.parentNode.innerHTML='<em>surat yoʻq</em>'"><svg viewBox="0 0 100 100"><path d="${yol}"/></svg></span>`;
 function graf(E, a, b, oq) {
   const x = k => 30 + k * 19.2, y = v => 118 - 112 * Math.max(0, v), ch = (e, c) => { let d = "", o = false; e.forEach((v, k) => { if (v == null) return; d += (o ? "L" : "M") + x(k).toFixed(1) + "," + y(v).toFixed(1); o = true; }); return `<path d="${d}" fill="none" stroke="${c}" stroke-width="3" stroke-linejoin="round"/>`; };
@@ -182,10 +173,10 @@ function graf(E, a, b, oq) {
 async function pasport() {
   const i = S.dala, id = D.id[i], e = $("#ong"), g = G(i), my = matnYil(i), bor = RO.some(r => r.id === id && r.v === S.vil); if (!S.solish) { const o = dalaMalumot(i).ox; S.solish = 2019 + (o >= 0 && o < 7 ? o : 6); }
   e.innerHTML = `<button class="orq" data-orqa="1">${ic("chap")}${S.tuman >= 0 ? apo(M.tuman[S.tuman]) : joy()}</button><div class="dn">Dala ${NO(id)}</div><div class="hl"><i style="background:${GR[g][1]}"></i><span>${SINF[D.sinf[i]]}${my ? `.<br>${my}` : ""}</span></div>${qisHtml(id)}${dlHtml(i)}
-<h2 class="bo">Yillar tarixi</h2>${yyHtml(i, true)}${izohTarix(i)}<p class="k" style="margin-top:12px">Maxar va Sentinel suratlari bu nusxada yoʻq, ular asosiy portalda.</p>
+<h2 class="bo">Yillar tarixi</h2>${yyHtml(i, true)}${izohTarix(i)}<div class="bo sb"><h2>Sentinel suratlari</h2>${davrSel()}</div><div id="snt" style="min-height:200px"></div>
 <h2 class="bo">Oʻsimlik indeksi (NDVI)</h2><div id="graf" style="min-height:150px"></div>
 <div class="tugs ikki"><button class="tug" data-chop="1">${ic("yuk")}PDF pasport</button><button class="tug o" data-tek="1">${bor ? "Tekshiruvda bor" : "Tekshiruvga qoʻshish"}</button></div>`;
-  try { const q = await egri(id); if (S.dala !== i) return; document.querySelectorAll("#mx path").forEach(p => p.setAttribute("d", q.yol)); $("#graf").innerHTML = graf(q.egri, S.solish, 2026); grafUshla(q.egri); }
+  sOch(i); try { const q = await egri(id); if (S.dala !== i) return; document.querySelectorAll("#mx path").forEach(p => p.setAttribute("d", q.yol)); $("#graf").innerHTML = graf(q.egri, S.solish, 2026); grafUshla(q.egri); }
   catch { if (S.dala === i && $("#graf")) $("#graf").innerHTML = '<p class="k">Maʼlumot yuklanmadi. Internet yoki VPNʼni tekshiring.</p>'; }
 }
 function grafUshla(E) {
@@ -263,9 +254,9 @@ function usul() {
 <h2>Respublika, viloyat va tuman</h2><p>Respublika koʻrinishida viloyatni xaritadan, roʻyxatdan yoki chapdagi tanlovdan oching. Viloyat ichida tuman ham shunday tanlanadi. Viloyat va tuman chegaralari 2026 yil 24 avgust holatiga. Har dala oʻzi joylashgan tumanga yozilgan.</p>
 <h2>Ekilgan yoki ekilmagani</h2><p>Buni Sentinel-1 va Sentinel-2 suratlari hal qiladi. Har dalada mart–noyabr oylaridagi oʻsimlik indeksi (NDVI) egri chizigʻi koʻriladi: ekin tez oʻsib, keyin yigʻib olinadi, begona oʻt esa sekin oʻsadi va kuzgacha turadi.</p>${U.buxoro ? `<p>Buxoroda ekinlarning oʻsish davri 2026 yilgi ekin yozuvlaridan oʻrganilgan: bugʻdoy martdan koʻkarib, aprelda choʻqqiga chiqadi va iyungacha oʻriladi; paxta may oxirigacha yalang turadi, iyunda oʻsa boshlab, avgust–sentabrda choʻqqiga chiqadi. Siyrak oʻsgan yoki erta oʻrilgan ekin ham shu shakl boʻyicha ekilgan hisoblanadi. Begona oʻt deyish uchun ham egri chiziq, ham Maxar surati shuni koʻrsatishi kerak, ular kelishmagan 322 dala Maxar suratida bittalab koʻrib chiqilgan va tegishli holatga oʻtkazilgan.</p>` : ""}
 <h2>Oxirgi 2 va 3 yil ketma-ket</h2><p>“Oxirgi 2 yil” dala 2025 va 2026 yillarda, “oxirgi 3 yil” 2024, 2025 va 2026 yillarda ekilmaganini bildiradi. 3 yillik yer 2 yillikning, 2 yillik esa 2026 yil sonining ichida. Bu hisobga faqat foydalanilmayotgan deb topilgan dalalar kiradi, koʻp qismi ekilgan dalalarning boʻsh burchaklari kirmaydi. 2024 va 2025 yil holati faqat Sentinel boʻyicha.</p>
-<h2>Tashlandiqni tasdiqlash</h2><p>Maxar suratlari neyron tarmoq (U-Net) bilan oʻqilgan. Dala pasportidagi suratlar shulardir. Suratlari bor yillar: ${L.map(mx).join("; ")}.</p>
-<h2>Xarita foni</h2><p>ArcGIS World Imagery fonidagi surat sanasi joyiga qarab har xil. U faqat joyni tanish uchun, dala holati undan aniqlanmagan. Sentinel foni tanlangan yilning iyul oyiga tegishli.</p>
-<h2>Pasportdagi Sentinel suratlari</h2><p>Har bir dala uchun 2019–2026 yillarning Sentinel-2 surati chiqadi, oyni oʻzingiz tanlaysiz. Hamma yilga bir xil rang oʻlchovi qoʻyilgan, shuning uchun ularni solishtirish mumkin. Bir piksel yerda 10 metr, kichik dalalar xiraroq koʻrinadi. Bugʻdoyni aprel, paxtani iyul–avgust suratida koʻrish qulay.</p>
+<h2>Tashlandiqni tasdiqlash</h2><p>Maxar suratlari neyron tarmoq (U-Net) bilan oʻqilgan. Suratlari bor yillar: ${L.map(mx).join("; ")}.</p>
+<h2>Xarita foni</h2><p>ArcGIS World Imagery fonidagi surat sanasi joyiga qarab har xil. U faqat joyni tanish uchun, dala holati undan aniqlanmagan.</p>
+<h2>Pasportdagi Sentinel suratlari</h2><p>Dala bosilganda 2019–2026 yillarning Sentinel-2 surati internetdan, Microsoft Planetary Computer ochiq xizmatidan olinadi. Davrni oʻzingiz tanlaysiz, kattalashtirilganda kunni ham. Xizmatga faqat dala atrofidagi yaxlitlangan kvadrat yuboriladi, dala raqami va maʼlumoti yuborilmaydi. Hamma yilga bir xil rang oʻlchovi qoʻyilgan, shuning uchun ularni solishtirish mumkin. Bir piksel yerda 10 metr, kichik dalalar xiraroq koʻrinadi. Bugʻdoyni aprel, paxtani iyul–avgust suratida koʻrish qulay.</p>
 <h2>Nimaga ehtiyot boʻlish kerak</h2><ul>${L.map(v => U[v.k].izoh).filter(Boolean).map(t => `<li>${apo(t)}</li>`).join("")}<li>Mustaqil aniqlik foizi hali oʻlchanmagan. Buning uchun dalalarni joyida tekshirish kerak, “Tekshiruv” sahifasi shunga moʻljallangan.</li><li>“2026 yilda shudgorlangan, ekilmagan” yerlar ichida mayda issiqxona yoki bino uchrashi mumkin.</li><li>Begona oʻtning “1–2 yil” va “3+ yil” chegarasi taxminiy.</li><li>${birxil() ? "2019–2025 yillar faqat Sentinel boʻyicha hisoblangan, 2026 yil Maxar bilan ham tekshirilgan. Yillar orasidagi kichik farq shundan ham boʻlishi mumkin." : "Yillar qatori faqat Sentinel boʻyicha hisoblangan, shuning uchun 2026 soni yakuniy sondan biroz farq qiladi."}</li><li>Dala raqami har viloyat ichidagi ichki raqam, rasmiy kontur raqami emas.</li></ul></div>`;
 }
 
@@ -339,17 +330,11 @@ async function chop() {
   const i = S.dala, id = D.id[i]; let q; try { q = await egri(id); } catch { return xabar("Dala maʼlumoti yuklanmadi"); }
   for (let k = 0; k < 50 && (X.kut || X.harakat); k++) await new Promise(r => setTimeout(r, 100));   // fon to'liq yuklansin
   let kar = ""; try { kar = `<img class="kar" src="${$("#xarita").toDataURL("image/jpeg", .88)}">`; } catch { }
-  $("#chop").innerHTML = `<h1>Dala ${NO(id)} pasporti</h1><div>${joy()}, ${apo(M.tuman[D.tuman[i]])}</div><div class="hl" style="margin:2mm 0"><i style="background:${GR[G(i)][1]}"></i>${SINF[D.sinf[i]]}${matnYil(i) ? ". " + matnYil(i) : ""}</div>${kar}<div class="iki">${dlHtml(i)}<div><h2>Oʻsimlik indeksi (NDVI)</h2>${graf(q.egri, S.solish, 2026, true)}</div></div><h2>Yillar tarixi</h2>${yyHtml(i)}${izohTarix(i)}<div class="osti">Holat Sentinel-1/2 (2019–2026) va Maxar (${M.maxar.length > 1 ? `${M.maxar[0]}–2026` : 2026}) suratlaridan aniqlangan, joyida tekshirilmagan. Dala raqami ichki raqam. Maxar va Sentinel suratlari bu nusxada yoʻq, ular asosiy portalda. Fon: ${X.fon === "arcgis" ? "Esri World Imagery" : X.fon === "sentinel" ? "Copernicus Sentinel-2" : "sxema"}. Tuzilgan sana: ${new Date().toLocaleDateString("ru-RU")}.</div>`;
+  $("#chop").innerHTML = `<h1>Dala ${NO(id)} pasporti</h1><div>${joy()}, ${apo(M.tuman[D.tuman[i]])}</div><div class="hl" style="margin:2mm 0"><i style="background:${GR[G(i)][1]}"></i>${SINF[D.sinf[i]]}${matnYil(i) ? ". " + matnYil(i) : ""}</div>${kar}<div class="iki">${dlHtml(i)}<div><h2>Oʻsimlik indeksi (NDVI)</h2>${graf(q.egri, S.solish, 2026, true)}</div></div><h2>Yillar tarixi</h2>${yyHtml(i)}${izohTarix(i)}<div class="osti">Holat Sentinel-1/2 (2019–2026) va Maxar (${M.maxar.length > 1 ? `${M.maxar[0]}–2026` : 2026}) suratlaridan aniqlangan, joyida tekshirilmagan. Dala raqami ichki raqam. Maxar suratlari bu nusxada yoʻq, ular asosiy portalda. Fon: ${X.fon === "arcgis" ? "Esri World Imagery" : X.fon === "sentinel" ? "Copernicus Sentinel-2" : "sxema"}. Tuzilgan sana: ${new Date().toLocaleDateString("ru-RU")}.</div>`;
   await Promise.all([...document.querySelectorAll("#chop img")].map(m => m.complete ? 0 : new Promise(r => { m.addEventListener("load", r); m.addEventListener("error", r); setTimeout(r, 6000); })));
   const t = document.title; document.title = `Dala_${NO(id)}_pasport`; window.print(); document.title = t;
 }
 async function suratOch(y) { const i = S.dala, id = D.id[i], q = await egri(id).catch(() => ({ yol: "" })), d = $("#surat"); d.innerHTML = `<div class="ust"><h2>Dala ${NO(id)}, Maxar</h2>${seg("surat", M.maxar.map(t => [t, t]), y)}<button class="yop" data-yop="1" title="Yopish">${ic("yop")}</button></div>${kzHtml(id, y, q.yol, 900)}`; if (!d.open) d.showModal(); }
-
-async function sSuratOch(y) {
-  const i = S.dala, id = D.id[i], q = await egri(id).catch(() => null), d = $("#surat"); if (!q) return xabar("Dala maʼlumoti yuklanmadi"); if (S.dala !== i) return; const k = sDavr(id, q.egri, y), v = q.egri[y - 2019][k - 5]; sSuratOch.y = y;
-  d.innerHTML = `<div class="ust"><h2>Dala ${NO(id)}, Sentinel</h2>${davrSel()}<button class="yop" data-yop="1" title="Yopish">${ic("yop")}</button></div><div class="ust">${seg("ssurat", [0, 1, 2, 3, 4, 5, 6, 7].map(t => [2019 + t, 2019 + t]), y)}</div>${skHtml(id, y, k, q.syol, 900)}<p class="k" style="margin-top:8px">Surat sanasi: <b class="b">${sSana(y, k)}</b>${v == null ? "" : `, NDVI <b class="b">${n(v, 2)}</b>`}. Yil holati: ${HOL[holatYil(i, y - 2019)][0].toLowerCase()}.${k !== S.davr ? " Tanlangan davrda bulut boʻlgan, eng yaqin toza surat olindi." : ""}</p>`;
-  if (!d.open) d.showModal(); for (let t = 2019; t < 2027; t++) new Image().src = `/skesma/${S.vil}/${id}/${t}/${sDavr(id, q.egri, t)}?n=900&v=3`;   // qolgan yillar darhol almashsin
-}
 
 /* ---------- hodisalar ---------- */
 function hodisa() {
@@ -402,7 +387,6 @@ function hodisa() {
   h.kadr = () => { const k = X.kos(X.cy), m = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000, 200000, 500000], w = m.find(v => v / k / X.res > 80) || 500000, e = $("#msh"); if (e.dataset.w !== w + "|" + X.res) { e.dataset.w = w + "|" + X.res; e.firstChild.textContent = w >= 1000 ? w / 1000 + " km" : w + " m"; e.lastChild.style.width = e.firstChild.style.width = (w / k / X.res).toFixed(0) + "px"; } };
   h.fonXato = () => { if (X.fon === "arcgis" && !h.aytdi) { h.aytdi = true; xabar("ArcGIS foni ochilmadi. Internetni tekshiring.", 9000); } }; h.fonYaxshi = () => { h.aytdi = false; };
 }
-async function davrTanla(k) { S.davr = k; const i = S.dala, q = await egri(D.id[i]).catch(() => null); if (!q || S.dala !== i || !$("#snt")) return; $("#snt").innerHTML = sQator(i, q, 200, true); $("#ong [data-davr]").value = k; if ($("#surat").open) { await sSuratOch(sSuratOch.y); $("#surat [data-davr]").focus(); } }
 function yilTanla(y) { S.yil = y; X.yil = y; if (y !== 2026) S.yf = 0; yangila(); manba(); }
 
 /* ---------- ishga tushirish ---------- */
