@@ -8,12 +8,25 @@ const yuz = och => { html.classList.toggle("yuz-och", och); if (och) delete SS.y
 const nav = performance.getEntriesByType("navigation")[0]?.type; yuz(!(T && SS.yuz && nav !== "navigate") && !qaytdi);
 function xato(t, izoh) { xat = t; const e = $("#ent-xab"); if (e) { e.textContent = t; e.hidden = !t; e.classList.toggle("izoh", !!izoh); } }
 /* Ishxona tarmogʻida Enterprise ichki manzilda turadi: Edge va Chrome internetdagi sahifaga unga ulanish uchun alohida ruxsat soʻraydi (Local Network Access) */
-async function ruxsat() { for (const name of ["local-network", "local-network-access"]) try { return (await navigator.permissions.query({ name })).state; } catch { } return ""; }
-async function aloqa() { return await ruxsat() === "denied" ? "Brauzer Enterprise'ga ulanishni toʻsdi. Manzil satrining chap tomonidagi belgini bosing, “Local network” (lokal tarmoq) uchun Allow ni tanlang va sahifani yangilang. Edge yoki Chrome brauzeridan foydalaning." : "Enterprise bilan bogʻlanib boʻlmadi. Internet yoki VPN'ni tekshirib, qayta urining."; }
-async function kir() {
+async function holat() { for (const name of ["local-network", "local-network-access"]) try { return await navigator.permissions.query({ name }); } catch { } return null; }
+const ruxsat = async () => (await holat())?.state || "";
+/* Ruxsat yoʻriqnomasi: "oldin" brauzer soʻrashidan oldin, "rad" ruxsat yopilgan boʻlsa. Ruxsat berilishi bilan kirish oʻzi davom etadi */
+const SOROV = '<div class="soxta" aria-hidden="true"><b>' + location.host + '</b><span>Lokal tarmoqqa ulanishga ruxsat soʻramoqda</span><div><i>Block</i><i class="ha">Allow</i></div></div>';
+const YOL = {
+  oldin: ["Brauzer ruxsat soʻrashi mumkin", '<p>Brauzer tepada shunga oʻxshash oyna chiqarsa, <b>Allow</b> (Разрешить) tugmasini bosing, aks holda portal ochilmaydi.</p>' + SOROV + '<p class="kich">Ruxsat faqat ishxonadagi Enterprise serveriga ulanish uchun kerak. Odatda bir marta soʻraladi.</p>', "Tushundim, davom etish"],
+  rad: ["Ulanish ruxsati yopiq", '<p>Brauzer Enterprise serveriga ulanishni toʻsib turibdi. Login va parolning aloqasi yoʻq. Ruxsatni oching:</p><ol><li>Manzil satrining chap tomonidagi belgini bosing.<div class="soxta satr" aria-hidden="true"><i class="ha belgi"></i><span>' + location.host + '</span></div></li><li>Ruxsatlar ichidan <b>Local network</b> (Локальная сеть) ni topib, <b>Allow</b> (Разрешить) ni tanlang.</li><li>Sahifa oʻzi davom etadi. Davom etmasa, “Qayta urinish”ni bosing.</li></ol><p class="kich">Bu ruxsat koʻrinmasa, linkni nusxalab, Edge yoki Chrome brauzerining maxfiy oynasida (Ctrl+Shift+N) oching.</p>', "Qayta urinish"] };
+let ochiq = "", kuzat = null;
+function yol(q = "") {
+  ochiq = q; const e = $("#ent-yol"); if (kuzat) { kuzat.onchange = null; kuzat = null; } if (!e) return; e.hidden = !q; if (!q) return; xato("");
+  $("#ent-yol-h").textContent = YOL[q][0]; $("#ent-yol-m").innerHTML = YOL[q][1]; $("#ent-ha").textContent = YOL[q][2]; $("#ent-nus").hidden = q !== "rad"; $("#ent-ha").focus();
+  if (q === "rad") holat().then(p => { if (!p || ochiq !== "rad") return; kuzat = p; p.onchange = () => { if (p.state !== "denied") bos(true); }; });
+}
+async function aloqa() { return await ruxsat() === "denied" ? "Brauzer Enterprise'ga ulanishni toʻsdi. “Kirish”ni bosing, nima qilish kerakligi koʻrsatiladi." : "Enterprise bilan bogʻlanib boʻlmadi. Internet yoki VPN'ni tekshirib, qayta urining. Brauzer ruxsat soʻrasa, Allow ni bosing."; }
+async function kir(davom) {
   if (!E.clientId) return xato("Sayt hali Enterprise'da roʻyxatdan oʻtkazilmagan.");
-  const k = setTimeout(() => xato("Enterprise'ga ulanmoqda. Brauzer lokal tarmoqqa ulanish uchun ruxsat soʻrasa, Allow (Ruxsat berish) ni bosing.", true), 500);
-  try { await fetch0(R + "portals/self?f=json", { signal: AbortSignal.timeout(90000) }); } catch { return xato(await aloqa()); } finally { clearTimeout(k); }   // ruxsat login oynasidan oldin soʻraladi
+  if (!davom && !localStorage.entOk && await ruxsat() === "prompt") return yol("oldin");
+  const k = setTimeout(() => { yol(); xato("Enterprise'ga ulanmoqda. Brauzer ruxsat soʻrasa, Allow (Разрешить) ni bosing.", true); }, 400);
+  try { await fetch0(R + "portals/self?f=json", { signal: AbortSignal.timeout(90000) }); localStorage.entOk = 1; } catch { clearTimeout(k); delete localStorage.entOk; if (await ruxsat() === "denied") return yol("rad"); yol(); return xato(await aloqa()); } finally { clearTimeout(k); }   // ruxsat login oynasidan oldin soʻraladi
   xato(""); const v = tas(48), s = tas(18); SS.entK = JSON.stringify({ v, s, h: location.hash });
   const c = b64(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(v))));
   location.assign(R + "oauth2/authorize?" + new URLSearchParams({ client_id: E.clientId, response_type: "code", redirect_uri: MAN, state: s, code_challenge: c, code_challenge_method: "S256", expiration: 120 }));
@@ -63,8 +76,13 @@ async function yukla(u) { const n = NOM(u); try { const b = await fayl(n), a = d
 HTMLAnchorElement.prototype.click = function () { const h = this.getAttribute("href") || ""; YUK.test(h) ? yukla(h) : bos0.call(this); };
 document.addEventListener("click", e => { const a = e.target.closest?.("a[href]"), h = a?.getAttribute("href") || ""; if (YUK.test(h)) { e.preventDefault(); yukla(h); } }, true);
 /* ---------- kirish tugmasi: avval Enterprise logini ---------- */
-let band = false; const tos = e => { if (T || !html.classList.contains("yuz-och")) return; e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat && !band) { band = true; xato(""); kir().catch(() => xato("Kirish oynasi ochilmadi. Qayta urining.")).finally(() => band = false); } };
-addEventListener("click", e => { if (e.target.closest?.("#yuz-kir")) tos(e); }, true); addEventListener("keydown", e => { if (e.key === "Enter") tos(e); }, true);
+let band = false; const bos = davom => { if (band) return; band = true; xato(""); kir(davom).catch(() => xato("Kirish oynasi ochilmadi. Qayta urining.")).finally(() => band = false); };
+const tos = e => { if (T || !html.classList.contains("yuz-och")) return; e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) bos(!!ochiq); };
+addEventListener("click", e => {
+  const b = e.target.closest?.("#yuz-kir,#ent-ha,#ent-nus,#ent-yop"); if (!b) return; if (b.id === "yuz-kir") return tos(e); if (b.id === "ent-ha") return bos(true); if (b.id === "ent-yop") return yol();
+  navigator.clipboard.writeText(MAN).then(() => b.textContent = "Nusxalandi", () => b.textContent = MAN); setTimeout(() => b.textContent = "Linkni nusxalash", 4000);
+}, true);
+addEventListener("keydown", e => { if (ochiq && e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); return yol(); } if (e.key !== "Enter") return; if (ochiq && /^ent-(nus|yop)$/.test(document.activeElement?.id)) { e.preventDefault(); e.stopImmediatePropagation(); return document.activeElement.click(); } tos(e); }, true);
 window.PORTAL_XATO = async e => { chiq(e?.kod === 403 || e?.kod === 400 ? "Bu hisobga portal maʼlumoti ochilmagan. Portal egasidan ruxsat soʻrang." : await aloqa()); };
 (async () => { try { if (qaytdi) await qayt(); if (T) tayyor(); } catch (e) { SS.entX = e instanceof TypeError ? await aloqa() : e.kod ? "Kirish yakunlanmadi. Qayta urinib koʻring." : e.message; delete SS.yuz; location.reload(); } })();
 document.addEventListener("DOMContentLoaded", () => { const t = SS.entX; delete SS.entX; xato(t || xat); });
