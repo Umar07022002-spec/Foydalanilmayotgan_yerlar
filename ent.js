@@ -8,8 +8,8 @@ const yuz = och => { html.classList.toggle("yuz-och", och); if (och) delete SS.y
 const nav = performance.getEntriesByType("navigation")[0]?.type; yuz(!(T && SS.yuz && nav !== "navigate") && !qaytdi);
 function xato(t, izoh) { xat = t; const e = $("#ent-xab"); if (e) { e.textContent = t; e.hidden = !t; e.classList.toggle("izoh", !!izoh); } }
 /* Ishxona tarmogʻida Enterprise ichki manzilda turadi: Edge va Chrome internetdagi sahifaga unga ulanish uchun alohida ruxsat soʻraydi (Local Network Access) */
-async function ruxsat() { for (const name of ["local-network-access", "local-network"]) try { return (await navigator.permissions.query({ name })).state; } catch { } return ""; }
-async function aloqa() { return await ruxsat() === "denied" ? "Brauzer Enterprise'ga ulanishni toʻsdi. Manzil satrining chap tomonidagi belgini bosing, “Local network access” (lokal tarmoq) uchun Allow ni tanlang va sahifani yangilang. Edge yoki Chrome brauzeridan foydalaning." : "Enterprise bilan bogʻlanib boʻlmadi. Internet yoki VPN'ni tekshirib, qayta urining."; }
+async function ruxsat() { for (const name of ["local-network", "local-network-access"]) try { return (await navigator.permissions.query({ name })).state; } catch { } return ""; }
+async function aloqa() { return await ruxsat() === "denied" ? "Brauzer Enterprise'ga ulanishni toʻsdi. Manzil satrining chap tomonidagi belgini bosing, “Local network” (lokal tarmoq) uchun Allow ni tanlang va sahifani yangilang. Edge yoki Chrome brauzeridan foydalaning." : "Enterprise bilan bogʻlanib boʻlmadi. Internet yoki VPN'ni tekshirib, qayta urining."; }
 async function kir() {
   if (!E.clientId) return xato("Sayt hali Enterprise'da roʻyxatdan oʻtkazilmagan.");
   const k = setTimeout(() => xato("Enterprise'ga ulanmoqda. Brauzer lokal tarmoqqa ulanish uchun ruxsat soʻrasa, Allow (Ruxsat berish) ni bosing.", true), 500);
