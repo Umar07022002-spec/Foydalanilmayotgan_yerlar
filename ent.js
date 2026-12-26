@@ -1,0 +1,65 @@
+/* Portal maʼlumotini ArcGIS Enterprise'dan oladi. Bu sahifada dala maʼlumoti yoʻq: kirish Enterprise'ning oʻz oynasida, parol bu yerga kelmaydi (OAuth 2.0, PKCE). */
+(() => {
+const E = window.SOZLAMA, R = E.portal + "/sharing/rest/", SS = sessionStorage, MAN = location.origin + location.pathname.replace(/index\.html$/, ""), $ = s => document.querySelector(s), html = document.documentElement;
+const b64 = a => btoa(String.fromCharCode(...a)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""), tas = n => b64(crypto.getRandomValues(new Uint8Array(n)));
+let T = null; try { T = JSON.parse(SS.ent || "null"); if (T && T.tugash < Date.now() + 60000) T = null; } catch { } if (!T) delete SS.ent;
+let tayyor, kut = new Promise(k => tayyor = k), xat = ""; const Q = new URLSearchParams(location.search), qaytdi = Q.has("code") || Q.has("error");
+const yuz = och => { html.classList.toggle("yuz-och", och); if (och) delete SS.yuz; else SS.yuz = 1; };
+const nav = performance.getEntriesByType("navigation")[0]?.type; yuz(!(T && SS.yuz && nav !== "navigate") && !qaytdi);
+function xato(t) { xat = t; const e = $("#ent-xab"); if (e) { e.textContent = t; e.hidden = !t; } }
+async function kir() {
+  if (!E.clientId) return xato("Sayt hali Enterprise'da roʻyxatdan oʻtkazilmagan."); const v = tas(48), s = tas(18); SS.entK = JSON.stringify({ v, s, h: location.hash });
+  const c = b64(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(v))));
+  location.assign(R + "oauth2/authorize?" + new URLSearchParams({ client_id: E.clientId, response_type: "code", redirect_uri: MAN, state: s, code_challenge: c, code_challenge_method: "S256", expiration: 120 }));
+}
+const sor = async (y, q) => { const r = await fetch0(R + y, { method: "POST", body: new URLSearchParams({ f: "json", ...q }), referrerPolicy: "origin" }), j = await r.json(); if (j.error) throw Object.assign(new Error(j.error.message || j.error.error_description || "xato"), { kod: j.error.code }); return j; };
+const fetch0 = window.fetch.bind(window);
+async function qayt() {   // Enterprise login oynasidan qaytish
+  let k = null; try { k = JSON.parse(SS.entK || "null"); } catch { } delete SS.entK; history.replaceState(null, "", MAN + (k?.h || ""));
+  if (Q.has("error") || !k || Q.get("state") !== k.s) throw new Error("Kirish bekor qilindi. Qayta urinib koʻring.");
+  const j = await sor("oauth2/token", { client_id: E.clientId, grant_type: "authorization_code", code: Q.get("code"), redirect_uri: MAN, code_verifier: k.v }); T = { t: j.access_token, kim: j.username, tugash: Date.now() + j.expires_in * 1000 }; SS.ent = JSON.stringify(T);
+}
+function chiq(t) { const e = T; T = null; delete SS.ent; delete SS.yuz; if (t) SS.entX = t; if (e) fetch0(R + "oauth2/revokeToken", { method: "POST", body: new URLSearchParams({ f: "json", client_id: E.clientId, auth_token: e.t, token_type_hint: "access_token" }), keepalive: true }).catch(() => { }); setTimeout(() => location.reload(), 150); }
+/* ---------- fayllar ---------- */
+async function fayl(nom) {
+  await kut; const id = E.fayllar[nom]; if (!id) throw new Error("fayl yoʻq"); if (T.tugash < Date.now()) { chiq("Kirish vaqti tugadi, qayta kiring."); throw new Error("vaqt"); }
+  const r = await fetch0(R + `content/items/${id}/data`, { method: "POST", body: new URLSearchParams({ token: T.t }), referrerPolicy: "origin" }), b = await r.arrayBuffer(), u = new Uint8Array(b, 0, Math.min(b.byteLength, 400));
+  if (!r.ok || (u[0] === 123 && /"error"/.test(new TextDecoder().decode(u)))) { const kod = +(/"code"\s*:\s*(\d+)/.exec(new TextDecoder().decode(u))?.[1] || r.status); if (kod === 498 || kod === 499) chiq("Kirish vaqti tugadi, qayta kiring."); throw Object.assign(new Error(nom), { kod }); }
+  return b;
+}
+async function zip(b) {
+  const d = new DataView(b), u = new Uint8Array(b), O = {}; let e = b.byteLength - 22; while (e >= 0 && d.getUint32(e, true) !== 0x06054b50) e--; if (e < 0) throw new Error("zip");
+  let p = d.getUint32(e + 16, true); const L = [];
+  for (let i = d.getUint16(e + 10, true); i--;) { const us = d.getUint16(p + 10, true), hj = d.getUint32(p + 20, true), n = d.getUint16(p + 28, true), j = d.getUint32(p + 42, true), nom = new TextDecoder().decode(u.subarray(p + 46, p + 46 + n)), bo = j + 30 + d.getUint16(j + 26, true) + d.getUint16(j + 28, true), q = u.subarray(bo, bo + hj); L.push([nom, us, q]); p += 46 + n + d.getUint16(p + 30, true) + d.getUint16(p + 32, true); }
+  await Promise.all(L.map(async ([nom, us, q]) => { O[nom] = us ? await new Response(new Blob([q]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer() : q.slice().buffer; })); return O;
+}
+const bir = {}, ol = nom => bir[nom] ??= fayl(nom).then(zip).catch(e => { delete bir[nom]; throw e; });
+async function dala(id) {   // dala shakli va NDVI egri chizigʻi, serverdagi hisob bilan bir xil
+  const D = ol.d ??= await ol("Portal_malumoti_dalalar.zip").then(z => ({ n: z["ids.bin"].byteLength / 4, ids: new Int32Array(z["ids.bin"]), bb: new Int32Array(z["bb.bin"]), pts: new Int32Array(z["pts.bin"]), rs: new Int32Array(z["rs.bin"]), fr: new Int32Array(z["fr.bin"]), e: new Int16Array(z["egri.bin"]) }));
+  let a = 0, b = D.n - 1; while (a < b) { const m = a + b >> 1; D.ids[m] < id ? a = m + 1 : b = m; } if (D.ids[a] !== id) return null;
+  const B = D.bb.subarray(4 * a, 4 * a + 4), x = (B[0] + B[2]) / 2, y = (B[1] + B[3]) / 2, r1 = Math.max(B[2] - B[0], B[3] - B[1], 6000) * .62, r2 = Math.max(r1, 20000);
+  const yol = r => { let s = ""; for (let h = D.fr[a]; h < D.fr[a + 1]; h++) { const L = []; for (let k = D.rs[h]; k < D.rs[h + 1]; k++) L.push(((D.pts[2 * k] - x + r) / (2 * r) * 100).toFixed(2) + "," + ((y + r - D.pts[2 * k + 1]) / (2 * r) * 100).toFixed(2)); s += "M" + L.join("L") + "Z"; } return s; };
+  return { egri: Array.from({ length: 8 }, (_, t) => Array.from({ length: 17 }, (_, k) => { const v = D.e[(a * 8 + t) * 17 + k]; return v === -32768 ? null : v / 1000; })), yol: yol(r1), syol: yol(r2) };
+}
+/* ---------- portal soʻrovlari ---------- */
+const js = (q, kod = 200) => new Response(JSON.stringify(q), { status: kod, headers: { "Content-Type": "application/json" } });
+async function javob(u) {
+  const p = u.split("?")[0].split("/").filter(Boolean), bosh = async n => { const z = await ol("Portal_malumoti_asosiy.zip"); return z[n] ? new Response(z[n]) : js(null, 404); };
+  if (p[0] === "malumot") return bosh(p.at(-1)); if (p[0] === "umumiy") return bosh("umumiy.json"); if (p[0] === "yillik") return bosh(`yillik_${p[1]}.json`); if (p[0] === "ochirilgan") return js({ ids: [] });
+  if (p[0] === "dala") { const q = await dala(+p[2]); return js(q, q ? 200 : 404); } if (p[0] === "men") { await kut; return js({ kim: T?.kim || "", bor: true }); } if (p[0] === "chiqish") { chiq(); return js({ kim: null }); } return js(null, 404);
+}
+window.fetch = (u, o) => typeof u === "string" && /^\/(?!\/)/.test(u) ? javob(u) : fetch0(u, o);
+/* ---------- yuklab olish ---------- */
+const NOM = u => { const p = u.split("/").filter(Boolean), d = (p[2] || "").split("-"); if (p[0] === "fayl") return { tumanlar: "Buxoro_tumanlar_2026.csv", maydonlar: "Buxoro_maydonlar_2026.csv", xarita: "Buxoro_xarita_2026.png" }[p[2]]; return `Buxoro_foydalanilmagan_yerlar_${d[0]}${d[1] ? `_oxirgi_${d[1]}_yil` : ""}${p[0] === "shp" ? "_shp.zip" : ".xlsx"}`; };
+const xabar = t => { const e = $("#xabar"); e.textContent = t; e.hidden = false; clearTimeout(xabar.t); xabar.t = setTimeout(() => e.hidden = true, 6000); };
+const YUK = /^\/(excel|shp|fayl)\//, bos0 = HTMLAnchorElement.prototype.click;
+async function yukla(u) { const n = NOM(u); try { const b = await fayl(n), a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([b])); a.download = n; bos0.call(a); setTimeout(() => URL.revokeObjectURL(a.href), 20000); } catch (e) { if (T) xabar(e.kod === 403 || e.kod === 400 ? "Bu faylga ruxsatingiz yoʻq. Portal egasidan soʻrang." : "Fayl yuklanmadi. Internetni tekshirib, qayta urining."); } }
+HTMLAnchorElement.prototype.click = function () { const h = this.getAttribute("href") || ""; YUK.test(h) ? yukla(h) : bos0.call(this); };
+document.addEventListener("click", e => { const a = e.target.closest?.("a[href]"), h = a?.getAttribute("href") || ""; if (YUK.test(h)) { e.preventDefault(); yukla(h); } }, true);
+/* ---------- kirish tugmasi: avval Enterprise logini ---------- */
+const tos = e => { if (T || !html.classList.contains("yuz-och")) return; e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) { xato(""); kir().catch(() => xato("Kirish oynasi ochilmadi. Qayta urining.")); } };
+addEventListener("click", e => { if (e.target.closest?.("#yuz-kir")) tos(e); }, true); addEventListener("keydown", e => { if (e.key === "Enter") tos(e); }, true);
+window.PORTAL_XATO = e => { chiq(e?.kod === 403 || e?.kod === 400 ? "Bu hisobga portal maʼlumoti ochilmagan. Portal egasidan ruxsat soʻrang." : "Enterprise bilan bogʻlanib boʻlmadi. Internet yoki VPN'ni tekshirib, qayta kiring."); };
+(async () => { try { if (qaytdi) await qayt(); if (T) tayyor(); } catch (e) { SS.entX = e.kod || e instanceof TypeError ? "Kirish yakunlanmadi. Qayta urinib koʻring." : e.message; delete SS.yuz; location.reload(); } })();
+document.addEventListener("DOMContentLoaded", () => { const t = SS.entX; delete SS.entX; xato(t || xat); });
+})();
